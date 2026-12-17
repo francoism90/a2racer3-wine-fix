@@ -1,0 +1,9 @@
+REGEDIT4
+
+[HKEY_CURRENT_USER\Software\Wine\DllOverrides]
+"dsound"="builtin"
+"ddraw"="builtin"
+
+[HKEY_CURRENT_USER\Software\Wine\AppDefaults\menu.exe\DllOverrides]
+"comctl32"="native,builtin"
+
