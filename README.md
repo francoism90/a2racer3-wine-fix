@@ -19,13 +19,15 @@ Fixes for running A2 Racer III Europa Tour in Bottles (Flatpak) with a recent Wi
    ./install.sh --far a2riii    # also raise the draw distance 8x
    ```
 
-Install fan patches such as A2racer3EngelandFix or ar2spelfix **before** running the script. It patches `spel.exe` as well as `spel.dat`, so it also works with ar2spelfix.
+Install fan patches such as A2racer3EngelandFix **before** running the script. You don't need ar2spelfix: its loader crashes under Wine, and the script applies the same fix to `spel.dat` (see below). If you already installed it, the script patches `spel.exe` as well.
 
 The script is safe to run again, for example after installing another tour.
 
 ## What it fixes
 
 **No music during races.** `spel.dat` checks free memory with a signed compare. With more than 4 GB RAM, Wine reports `0xFFFFFFFF` (-1), so the game disables the music (`-1 total memory: 17000000 needed for music -> disabling music` in `debug.txt`). The script changes one byte (`jle` → `jbe`) in every `spel.dat` it finds. It saves a backup as `spel.dat.orig`.
+
+**Tour 2 crashes when a race starts.** `debug.txt` shows "Unhandled exception". The German 1.0 build of Tour 2 (Autobahn Raser II) writes into an empty string in read-only memory (`0x4812AC`). The fan patch ar2spelfix fixes this at runtime, but its loader doesn't work under Wine. The script makes the same fix in the file: it points all 93 references to a new 64 KB writable buffer at the end of the `.data` section. Other tours are skipped.
 
 **Car doesn't rotate in the showroom or garage, and looks dark or garbled.** `menu.exe` plays the car AVIs with the Windows Animate control, and Wine's version stalls. The script installs Microsoft's `comctl32.dll` 5.80 into `windows/syswow64`. It saves Wine's version as `comctl32.dll.wine-builtin` and sets `comctl32` to native for `menu.exe` only. Putting the DLL in the game folder does not work.
 
@@ -39,7 +41,7 @@ You can also set `visiblechunks` by hand: it's in the `[OPTIONS]` section of `ga
 
 ## Undo
 
-- Music, km/h and draw distance: copy `spel.dat.orig` over `spel.dat`. This undoes all binary patches.
+- Music, Tour 2 crash, km/h and draw distance: copy `spel.dat.orig` over `spel.dat`. This undoes all binary patches.
 - `visiblechunks`: copy `game.ini.bak` over `game.ini`.
 - Showroom: copy `windows/syswow64/comctl32.dll.wine-builtin` over `comctl32.dll`.
 - Overrides: remove them in winecfg (Libraries tab, and the `menu.exe` entry on the Applications tab).
