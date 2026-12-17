@@ -39,6 +39,15 @@ The script is safe to run again, for example after installing another tour.
 
 You can also set `visiblechunks` by hand: it's in the `[OPTIONS]` section of `game.ini` in each tour folder.
 
+## Fan patches
+
+These aren't included in this repo. The script doesn't need either of them.
+
+- **A2racer3EngelandFix** replaces Tour 1's `spel.dat` with a 2003 rebuild of the game. Its `.ini` files contain another player's settings (no police, traffic or opponents, 999 laps), so only copy `spel.dat`. Found on [My Abandonware](https://www.myabandonware.com/game/autobahn-raser-ii-gfc).
+- **ar2spelfix** fixes the Tour 2 race crash on Windows, but its loader doesn't work under Wine. The script applies the same fix. Original page: [Google Code archive](https://code.google.com/archive/p/ar2spelfix). Also on [My Abandonware](https://www.myabandonware.com/game/autobahn-raser-ii-gfc).
+
+More background: [TopGear NL: A2 Racer op Windows 10](https://topgear.nl/autonieuws/a2-racer-op-windows-10) and [this Vogons thread](https://www.vogons.org/viewtopic.php?p=1313970).
+
 ## Undo
 
 - Music, Tour 2 crash, km/h and draw distance: copy `spel.dat.orig` over `spel.dat`. This undoes all binary patches.
