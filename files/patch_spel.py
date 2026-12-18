@@ -13,10 +13,17 @@ label (`je` -> `jmp` so the HUD draws the km/h frame instead of mph).
 With --far: raise the draw distance 8x. Every projection matrix is built
 with `push 12500.0` as the far clip plane; this changes it to 100000.0.
 Pair it with a higher `visiblechunks` in game.ini.
+
+Always, Tour 2 (German 1.0 build) only: fix the "Unhandled exception" when
+a race starts. The game writes into the empty string "" at 0x4812AC, which
+is in read-only .rdata. Like ar2spelfix (whose loader fails under Wine),
+this points all 93 references to a new zeroed 64 KB buffer at the end of
+.data.
 """
 import os
 import re
 import shutil
+import struct
 import sys
 from pathlib import Path
 
@@ -44,6 +51,49 @@ PATCHES = {
 # Patches that change every match instead of exactly one.
 MULTI = {"far"}
 
+EMPTY_STRING = 0x4812AC
+EMPTY_REFS = 93
+BUFFER_SIZE = 0x10000
+
+
+def rdata_fix(path: Path, data: bytearray) -> list:
+    """Return (name, pos, bytes) edits that move writes off the read-only "" in .rdata."""
+    pe = struct.unpack_from("<I", data, 0x3C)[0]
+    if data[pe:pe + 4] != b"PE\0\0":
+        return []
+    count = struct.unpack_from("<H", data, pe + 6)[0]
+    base = struct.unpack_from("<I", data, pe + 52)[0]
+    image_size = struct.unpack_from("<I", data, pe + 80)[0]
+    first = pe + 24 + struct.unpack_from("<H", data, pe + 20)[0]
+    sections = {
+        bytes(data[o:o + 8]).rstrip(b"\0"): (o, *struct.unpack_from("<IIII", data, o + 8))
+        for o in (first + 40 * n for n in range(count))
+    }
+    if not {b".text", b".rdata", b".data"} <= sections.keys():
+        return []
+    _, text_vs, text_va, text_rs, text_raw = sections[b".text"]
+    text = (text_raw, text_raw + text_rs)
+    old = struct.pack("<I", EMPTY_STRING)
+    new = struct.pack("<I", base + image_size - BUFFER_SIZE)
+    if data.count(new, *text) == EMPTY_REFS:
+        print(f"OK   {path} [rdata]: already patched")
+        return []
+    hits = [m.start() for m in re.finditer(re.escape(old), data[text[0]:text[1]])]
+    _, r_vs, r_va, _, r_raw = sections[b".rdata"]
+    if len(hits) != EMPTY_REFS or not r_va <= EMPTY_STRING - base < r_va + r_vs \
+            or data[r_raw + EMPTY_STRING - base - r_va] != 0:
+        return []  # Not the Tour 2 build.
+    d_off, d_vs, d_va, _, _ = sections[b".data"]
+    if max(va + vs for _, vs, va, _, _ in sections.values()) != d_va + d_vs:
+        print(f"SKIP {path} [rdata]: .data is not the last section")
+        return []
+    end = (d_va + d_vs + 0xFFF) & ~0xFFF
+    new = struct.pack("<I", base + end)
+    edits = [("rdata", text[0] + h, new) for h in hits]
+    edits.append(("rdata", d_off + 8, struct.pack("<I", end + BUFFER_SIZE - d_va)))
+    edits.append(("rdata", pe + 80, struct.pack("<I", end + BUFFER_SIZE)))
+    return edits
+
 
 def patch(path: Path, names: list[str]) -> None:
     data = bytearray(path.read_bytes())
@@ -61,6 +111,7 @@ def patch(path: Path, names: list[str]) -> None:
             print(f"OK   {path} [{name}]: already patched")
             continue
         todo += [(name, pos, new) for pos in positions]
+    todo += rdata_fix(path, data)
     if not todo:
         return
     if not os.access(path, os.W_OK):
@@ -71,7 +122,9 @@ def patch(path: Path, names: list[str]) -> None:
         shutil.copy2(path, backup)
     for name, pos, new in todo:
         data[pos:pos + len(new)] = new
-        print(f"DONE {path} [{name}]: patched offset {hex(pos)}")
+    for name in dict.fromkeys(name for name, _, _ in todo):
+        offsets = [hex(pos) for n, pos, _ in todo if n == name]
+        print(f"DONE {path} [{name}]: patched {len(offsets)} offset(s) from {offsets[0]}")
     path.write_bytes(data)
 
 
