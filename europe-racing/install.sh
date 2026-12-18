@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # Apply the Europe Racing Wine fixes to a Bottles bottle.
-# Usage: ./install.sh [--vulkan] <bottle-name>   (default: EUR)
-#   --vulkan  use the Vulkan renderer instead of OpenGL
+# Usage: ./install.sh [--opengl] <bottle-name>   (default: EUR)
+#   --opengl  use the OpenGL renderer instead of Vulkan
 # Close the game and Bottles before running.
 set -euo pipefail
 
-VULKAN=0
+RENDERER=vulkan
 while [[ "${1:-}" == --* ]]; do
     case "$1" in
-        --vulkan) VULKAN=1 ;;
-        *) echo "Unknown option: $1. Use --vulkan."; exit 1 ;;
+        --opengl) RENDERER=gl ;;
+        *) echo "Unknown option: $1. Use --opengl."; exit 1 ;;
     esac
     shift
 done
@@ -57,9 +57,8 @@ bottles edit -b "$BOTTLE_NAME" --params frame_rate_limit:30
 bottles edit -b "$BOTTLE_NAME" --env-var 'MANGOHUD_CONFIG=fps_limit=30,no_display'
 bottles edit -b "$BOTTLE_NAME" --env-var 'WINE_CPU_TOPOLOGY=1:0'
 
-if (( VULKAN )); then
-    echo "== Setting the Vulkan renderer"
-    bottles edit -b "$BOTTLE_NAME" --params renderer:vulkan
-fi
+# 4. Renderer: Vulkan works best. Use --opengl if you get a white screen.
+echo "== Setting the $RENDERER renderer"
+bottles edit -b "$BOTTLE_NAME" --params "renderer:$RENDERER"
 
 echo "Done. Open Bottles and start ER.EXE."

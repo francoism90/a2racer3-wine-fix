@@ -17,7 +17,7 @@ Fixes for running Davilex Europe Racing (2001) in Bottles (Flatpak) with a recen
 
    ```sh
    ./install.sh EUR            # your bottle folder name
-   ./install.sh --vulkan EUR   # also switch to the Vulkan renderer
+   ./install.sh --opengl EUR   # use OpenGL instead of Vulkan
    ```
 
 5. Start `ER.EXE` from Bottles.
@@ -34,7 +34,7 @@ The script is safe to run again.
 
 **Speedometer over 300 km/h and confused AI.** The game breaks at high frame rates. The script turns on MangoHud with a 30 FPS cap (no overlay) and sets `WINE_CPU_TOPOLOGY=1:0` so the game runs on one CPU core.
 
-**Renderer (optional, `--vulkan`).** Switches the bottle from OpenGL to Vulkan. If you see a white screen or the game won't start, switch back to OpenGL in Bottles (Settings → Graphics).
+**Renderer.** The script sets the Vulkan renderer, which works best. If you see a white screen or the game won't start, run the script with `--opengl`, or switch to OpenGL in Bottles (Settings → Graphics).
 
 ## Undo
 
